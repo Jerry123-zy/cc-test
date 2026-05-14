@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>番茄钟</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@400;500;700&display=swap');
+
+    :root {
+      --bg-primary: #faf6f1;
+      --bg-secondary: #fffdfb;
+      --bg-tertiary: #f5efe8;
+      --bg-warm: #f9f4ee;
+      --accent-work: #e85d4c;
+      --accent-work-light: #fef0ed;
+      --accent-break: #5a9e6f;
+      --accent-break-light: #eef5ee;
+      --accent-long-break: #8b6bb9;
+      --accent-long-break-light: #f5f0fa;
+      --text-primary: #2d2926;
+      --text-secondary: #6b6560;
+      --text-muted: #a39e98;
+      --shadow: 0 4px 24px rgba(45, 41, 38, 0.06);
+      --shadow-hover: 0 12px 40px rgba(45, 41, 38, 0.12);
+      --shadow-inset: inset 0 2px 8px rgba(45, 41, 38, 0.04);
+      --border: #e8e2da;
+      --ring-bg: #ebe5dc;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg-primary);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: var(--text-primary);
+      overflow: hidden;
+      position: relative;
+    }
+
+    body::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 20% 20%, rgba(232, 93, 76, 0.04) 0%, transparent 50%),
+        radial-gradient(ellipse 60% 80% at 80% 80%, rgba(90, 158, 111, 0.04) 0%, transparent 50%);
+      pointer-events: none;
+    }
+
+    body::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+      opacity: 0.015;
+      pointer-events: none;
+    }
+
+    .container {
+      text-align: center;
+      padding: 3rem 2.5rem;
+      position: relative;
+      background: var(--bg-secondary);
+      border-radius: 32px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      animation: containerEntry 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+      opacity: 0;
+      transform: translateY(20px) scale(0.96);
+    }
+
+    @keyframes containerEntry {
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .header {
+      margin-bottom: 2rem;
+    }
+
+    .header h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 2.4rem;
+      font-weight: 400;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6rem;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+    }
+
+    .tomato-icon {
+      font-size: 2.6rem;
+      display: inline-block;
+      animation: tomatoFloat 3s ease-in-out infinite;
+    }
+
+    @keyframes tomatoFloat {
+      0%, 100% { transform: translateY(0) rotate(-5deg); }
+      50% { transform: translateY(-6px) rotate(5deg); }
+    }
+
+    .phase-indicator {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      margin-top: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      font-weight: 500;
+      transition: color 0.4s ease;
+    }
+
+    .timer-wrapper {
+      position: relative;
+      width: 320px;
+      height: 320px;
+      margin: 2rem auto 2.5rem;
+      background: var(--bg-tertiary);
+      border-radius: 50%;
+      box-shadow: var(--shadow-inset), 0 8px 32px rgba(45, 41, 38, 0.08);
+      border: 1px solid var(--border);
+    }
+
+    .timer-ring {
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+    }
+
+    .timer-ring-bg {
+      fill: none;
+      stroke: var(--ring-bg);
+      stroke-width: 12;
+    }
+
+    .timer-ring-progress {
+      fill: none;
+      stroke: var(--accent-work);
+      stroke-width: 12;
+      stroke-linecap: round;
+      stroke-dasharray: 942;
+      stroke-dashoffset: 0;
+      transition: stroke-dashoffset 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), stroke 0.5s ease;
+      filter: drop-shadow(0 0 8px rgba(232, 93, 76, 0.3));
+    }
+
+    .timer-display {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+    }
+
+    .time {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 4.2rem;
+      font-weight: 700;
+      letter-spacing: -2px;
+      color: var(--text-primary);
+      line-height: 1;
+    }
+
+    .pomodoros-count {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      margin-top: 0.8rem;
+      font-weight: 400;
+    }
+
+    .pomodoros-count span {
+      color: var(--accent-work);
+      font-weight: 700;
+    }
+
+    .controls {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      margin-top: 2rem;
+    }
+
+    .btn {
+      padding: 1rem 2rem;
+      font-size: 1rem;
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 500;
+      border: none;
+      border-radius: 60px;
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.2) 0%, transparent 50%);
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .btn:hover::before {
+      opacity: 1;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px) scale(1.02);
+    }
+
+    .btn:active {
+      transform: translateY(0) scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--accent-work);
+      color: white;
+      box-shadow: 0 6px 24px rgba(232, 93, 76, 0.35);
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 10px 32px rgba(232, 93, 76, 0.45);
+    }
+
+    .btn-secondary {
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      box-shadow: 0 4px 16px rgba(45, 41, 38, 0.06);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-warm);
+      box-shadow: 0 6px 20px rgba(45, 41, 38, 0.1);
+    }
+
+    .btn-icon {
+      font-size: 1.1rem;
+    }
+
+    .settings-toggle {
+      position: fixed;
+      top: 1.5rem;
+      right: 1.5rem;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      width: 52px;
+      height: 52px;
+      cursor: pointer;
+      font-size: 1.5rem;
+      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow);
+    }
+
+    .settings-toggle:hover {
+      transform: rotate(90deg) scale(1.08);
+      box-shadow: var(--shadow-hover);
+    }
+
+    .settings-panel {
+      position: fixed;
+      top: 0;
+      right: -340px;
+      width: 340px;
+      height: 100vh;
+      background: var(--bg-secondary);
+      box-shadow: -8px 0 40px rgba(45, 41, 38, 0.08);
+      padding: 2.5rem;
+      transition: right 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 100;
+      overflow-y: auto;
+      border-left: 1px solid var(--border);
+    }
+
+    .settings-panel.open {
+      right: 0;
+    }
+
+    .settings-panel h2 {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.6rem;
+      font-weight: 400;
+      margin-bottom: 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 2rem;
+      cursor: pointer;
+      line-height: 1;
+      transition: color 0.2s ease, transform 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+    }
+
+    .close-btn:hover {
+      color: var(--text-primary);
+      background: var(--bg-tertiary);
+    }
+
+    .setting-group {
+      margin-bottom: 1.8rem;
+    }
+
+    .setting-group label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      margin-bottom: 0.6rem;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+    }
+
+    .setting-group input {
+      width: 100%;
+      padding: 1rem 1.2rem;
+      background: var(--bg-tertiary);
+      border: 2px solid transparent;
+      border-radius: 14px;
+      color: var(--text-primary);
+      font-size: 1.05rem;
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 500;
+      transition: all 0.25s ease;
+    }
+
+    .setting-group input:focus {
+      outline: none;
+      border-color: var(--accent-work);
+      background: var(--bg-secondary);
+      box-shadow: 0 0 0 4px var(--accent-work-light);
+    }
+
+    .setting-group .hint {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 0.5rem;
+    }
+
+    .overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(45, 41, 38, 0.1);
+      backdrop-filter: blur(4px);
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.35s ease;
+      z-index: 50;
+    }
+
+    .overlay.show {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    @media (max-width: 480px) {
+      .container {
+        margin: 1rem;
+        padding: 2rem 1.5rem;
+        border-radius: 24px;
+      }
+
+      .timer-wrapper {
+        width: 260px;
+        height: 260px;
+      }
+
+      .time {
+        font-size: 3.2rem;
+      }
+
+      .header h1 {
+        font-size: 1.9rem;
+      }
+
+      .btn {
+        padding: 0.85rem 1.4rem;
+        font-size: 0.95rem;
+      }
+
+      .settings-panel {
+        width: 100%;
+        right: -100%;
+      }
+    }
+
+    ::selection {
+      background: var(--accent-work);
+      color: white;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <h1><span class="tomato-icon">🍅</span> 番茄钟</h1>
+      <p class="phase-indicator" id="phaseIndicator">专注时间</p>
+    </header>
+
+    <div class="timer-wrapper">
+      <svg class="timer-ring" viewBox="0 0 320 320">
+        <circle class="timer-ring-bg" cx="160" cy="160" r="150"></circle>
+        <circle class="timer-ring-progress" id="progressRing" cx="160" cy="160" r="150"></circle>
+      </svg>
+      <div class="timer-display">
+        <div class="time" id="timeDisplay">25:00</div>
+        <div class="pomodoros-count">已完成 <span id="pomodoroCount">0</span> 个番茄</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn btn-primary" id="startBtn">
+        <span class="btn-icon" id="btnIcon">▶</span>
+        <span id="btnText">开始</span>
+      </button>
+      <button class="btn btn-secondary" id="resetBtn">
+        <span class="btn-icon">↺</span>
+        重置
+      </button>
+      <button class="btn btn-secondary" id="skipBtn">
+        <span class="btn-icon">⏭</span>
+        跳过
+      </button>
+    </div>
+  </div>
+
+  <button class="settings-toggle" id="settingsToggle">⚙</button>
+
+  <div class="overlay" id="overlay"></div>
+
+  <div class="settings-panel" id="settingsPanel">
+    <h2>
+      设置
+      <button class="close-btn" id="closeSettings">×</button>
+    </h2>
+
+    <div class="setting-group">
+      <label>专注时间（分钟）</label>
+      <input type="number" id="workDuration" min="1" max="60" value="25">
+    </div>
+
+    <div class="setting-group">
+      <label>短休息（分钟）</label>
+      <input type="number" id="shortBreakDuration" min="1" max="30" value="5">
+    </div>
+
+    <div class="setting-group">
+      <label>长休息（分钟）</label>
+      <input type="number" id="longBreakDuration" min="1" max="60" value="15">
+    </div>
+
+    <div class="setting-group">
+      <label>长休息间隔（个番茄）</label>
+      <input type="number" id="longBreakInterval" min="1" max="10" value="4">
+      <p class="hint">每完成多少个番茄后触发长休息</p>
+    </div>
+  </div>
+
+  <script>
+    const CIRCUMFERENCE = 2 * Math.PI * 150;
+
+    const state = {
+      phase: 'work',
+      timeLeft: 25 * 60,
+      totalTime: 25 * 60,
+      isRunning: false,
+      pomodoros: 0,
+      workDuration: 25,
+      shortBreakDuration: 5,
+      longBreakDuration: 15,
+      longBreakInterval: 4,
+      intervalId: null,
+      audioContext: null
+    };
+
+    const elements = {
+      timeDisplay: document.getElementById('timeDisplay'),
+      phaseIndicator: document.getElementById('phaseIndicator'),
+      progressRing: document.getElementById('progressRing'),
+      pomodoroCount: document.getElementById('pomodoroCount'),
+      startBtn: document.getElementById('startBtn'),
+      resetBtn: document.getElementById('resetBtn'),
+      skipBtn: document.getElementById('skipBtn'),
+      btnIcon: document.getElementById('btnIcon'),
+      btnText: document.getElementById('btnText'),
+      settingsToggle: document.getElementById('settingsToggle'),
+      settingsPanel: document.getElementById('settingsPanel'),
+      closeSettings: document.getElementById('closeSettings'),
+      overlay: document.getElementById('overlay'),
+      workDuration: document.getElementById('workDuration'),
+      shortBreakDuration: document.getElementById('shortBreakDuration'),
+      longBreakDuration: document.getElementById('longBreakDuration'),
+      longBreakInterval: document.getElementById('longBreakInterval')
+    };
+
+    function loadSettings() {
+      const saved = localStorage.getItem('pomodoroSettings');
+      if (saved) {
+        const settings = JSON.parse(saved);
+        state.workDuration = settings.workDuration || 25;
+        state.shortBreakDuration = settings.shortBreakDuration || 5;
+        state.longBreakDuration = settings.longBreakDuration || 15;
+        state.longBreakInterval = settings.longBreakInterval || 4;
+      }
+      updateSettingsUI();
+    }
+
+    function saveSettings() {
+      localStorage.setItem('pomodoroSettings', JSON.stringify({
+        workDuration: state.workDuration,
+        shortBreakDuration: state.shortBreakDuration,
+        longBreakDuration: state.longBreakDuration,
+        longBreakInterval: state.longBreakInterval
+      }));
+    }
+
+    function updateSettingsUI() {
+      elements.workDuration.value = state.workDuration;
+      elements.shortBreakDuration.value = state.shortBreakDuration;
+      elements.longBreakDuration.value = state.longBreakDuration;
+      elements.longBreakInterval.value = state.longBreakInterval;
+    }
+
+    function formatTime(seconds) {
+      const mins = Math.floor(seconds / 60);
+      const secs = seconds % 60;
+      return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    function updateDisplay() {
+      elements.timeDisplay.textContent = formatTime(state.timeLeft);
+      elements.pomodoroCount.textContent = state.pomodoros;
+
+      const progress = state.timeLeft / state.totalTime;
+      const offset = CIRCUMFERENCE * (1 - progress);
+      elements.progressRing.style.strokeDashoffset = offset;
+
+      const phaseLabels = {
+        work: '专注时间',
+        shortBreak: '短休息',
+        longBreak: '长休息'
+      };
+      elements.phaseIndicator.textContent = phaseLabels[state.phase];
+
+      const colors = {
+        work: 'var(--accent-work)',
+        shortBreak: 'var(--accent-break)',
+        longBreak: 'var(--accent-long-break)'
+      };
+      elements.progressRing.style.stroke = colors[state.phase];
+    }
+
+    function playSound() {
+      if (!state.audioContext) {
+        state.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      const ctx = state.audioContext;
+      const oscillator = ctx.createOscillator();
+      const gainNode = ctx.createGain();
+
+      oscillator.connect(gainNode);
+      gainNode.connect(ctx.destination);
+
+      oscillator.frequency.value = 800;
+      oscillator.type = 'sine';
+
+      gainNode.gain.setValueAtTime(0.3, ctx.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.5);
+
+      oscillator.start(ctx.currentTime);
+      oscillator.stop(ctx.currentTime + 0.5);
+    }
+
+    function showNotification(title, body) {
+      if (Notification.permission === 'granted') {
+        new Notification(title, { body, icon: '🍅' });
+      }
+    }
+
+    function requestNotificationPermission() {
+      if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission();
+      }
+    }
+
+    function tick() {
+      if (state.timeLeft > 0) {
+        state.timeLeft--;
+        updateDisplay();
+      } else {
+        playSound();
+
+        if (state.phase === 'work') {
+          state.pomodoros++;
+          const isLongBreak = state.pomodoros % state.longBreakInterval === 0;
+          state.phase = isLongBreak ? 'longBreak' : 'shortBreak';
+          state.totalTime = isLongBreak ? state.longBreakDuration * 60 : state.shortBreakDuration * 60;
+          showNotification('番茄钟', isLongBreak ? '开始长休息吧！' : '休息一下吧！');
+        } else {
+          state.phase = 'work';
+          state.totalTime = state.workDuration * 60;
+          showNotification('番茄钟', '继续专注工作！');
+        }
+
+        state.timeLeft = state.totalTime;
+        updateDisplay();
+      }
+    }
+
+    function start() {
+      if (state.isRunning) {
+        clearInterval(state.intervalId);
+        state.isRunning = false;
+        elements.btnIcon.textContent = '▶';
+        elements.btnText.textContent = '继续';
+      } else {
+        state.isRunning = true;
+        state.intervalId = setInterval(tick, 1000);
+        elements.btnIcon.textContent = '⏸';
+        elements.btnText.textContent = '暂停';
+        requestNotificationPermission();
+      }
+    }
+
+    function reset() {
+      clearInterval(state.intervalId);
+      state.isRunning = false;
+      state.phase = 'work';
+      state.timeLeft = state.workDuration * 60;
+      state.totalTime = state.workDuration * 60;
+      elements.btnIcon.textContent = '▶';
+      elements.btnText.textContent = '开始';
+      updateDisplay();
+    }
+
+    function skip() {
+      clearInterval(state.intervalId);
+      state.isRunning = false;
+      elements.btnIcon.textContent = '▶';
+      elements.btnText.textContent = '开始';
+
+      if (state.phase === 'work') {
+        state.pomodoros++;
+        const isLongBreak = state.pomodoros % state.longBreakInterval === 0;
+        state.phase = isLongBreak ? 'longBreak' : 'shortBreak';
+        state.totalTime = isLongBreak ? state.longBreakDuration * 60 : state.shortBreakDuration * 60;
+      } else {
+        state.phase = 'work';
+        state.totalTime = state.workDuration * 60;
+      }
+
+      state.timeLeft = state.totalTime;
+      updateDisplay();
+    }
+
+    function openSettings() {
+      elements.settingsPanel.classList.add('open');
+      elements.overlay.classList.add('show');
+    }
+
+    function closeSettingsPanel() {
+      elements.settingsPanel.classList.remove('open');
+      elements.overlay.classList.remove('show');
+    }
+
+    function handleSettingChange() {
+      state.workDuration = parseInt(elements.workDuration.value) || 25;
+      state.shortBreakDuration = parseInt(elements.shortBreakDuration.value) || 5;
+      state.longBreakDuration = parseInt(elements.longBreakDuration.value) || 15;
+      state.longBreakInterval = parseInt(elements.longBreakInterval.value) || 4;
+
+      saveSettings();
+
+      if (!state.isRunning && state.phase === 'work') {
+        state.timeLeft = state.workDuration * 60;
+        state.totalTime = state.workDuration * 60;
+        updateDisplay();
+      }
+    }
+
+    elements.startBtn.addEventListener('click', start);
+    elements.resetBtn.addEventListener('click', reset);
+    elements.skipBtn.addEventListener('click', skip);
+    elements.settingsToggle.addEventListener('click', openSettings);
+    elements.closeSettings.addEventListener('click', closeSettingsPanel);
+    elements.overlay.addEventListener('click', closeSettingsPanel);
+
+    elements.workDuration.addEventListener('change', handleSettingChange);
+    elements.shortBreakDuration.addEventListener('change', handleSettingChange);
+    elements.longBreakDuration.addEventListener('change', handleSettingChange);
+    elements.longBreakInterval.addEventListener('change', handleSettingChange);
+
+    loadSettings();
+    reset();
+  </script>
+</body>
+</html>
